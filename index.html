@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Flowdesk — Cases, Rules & Contacts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EDEFF2;
+    --surface:#FFFFFF;
+    --ink:#1B2430;
+    --ink-soft:#5B6472;
+    --ink-faint:#8A93A0;
+    --line:#DBDFE4;
+    --accent:#2A9D8F;
+    --accent-ink:#0F6459;
+    --accent-soft:#DCEEEC;
+    --amber:#E8A33D;
+    --amber-soft:#FBEBD3;
+    --red:#D65D5D;
+    --red-soft:#F8E1E1;
+    --font-display:'Space Grotesk', sans-serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{background:radial-gradient(ellipse at 30% 0%, #1B2A33 0%, #0E1620 55%, #0A1119 100%);color:var(--ink);font-family:var(--font-body);font-size:14px;overflow-x:hidden;min-height:100vh;}
+  #bg-canvas{position:fixed;inset:0;z-index:0;display:block;}
+  .stage-wrap{position:relative;z-index:1;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px;perspective:1800px;}
+  .app{display:flex;width:100%;max-width:1180px;min-height:600px;background:rgba(255,255,255,.22);backdrop-filter:blur(6px) saturate(130%);-webkit-backdrop-filter:blur(6px) saturate(130%);border-radius:22px;border:1px solid rgba(255,255,255,.55);box-shadow:0 40px 90px -20px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.7) inset, 0 0 0 1px rgba(255,255,255,.08);overflow:hidden;transform-style:preserve-3d;transition:transform .3s ease;}
+
+  /* Sidebar */
+  .sidebar{width:216px;flex-shrink:0;padding:28px 16px;border-right:1px solid rgba(255,255,255,.3);background:rgba(27,36,48,.4);backdrop-filter:blur(10px);}
+  .brand{font-family:var(--font-display);font-weight:700;font-size:20px;letter-spacing:-0.02em;margin-bottom:2px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.25);}
+  .brand-tag{font-family:var(--font-mono);font-size:10px;color:rgba(255,255,255,.65);text-transform:uppercase;letter-spacing:.08em;margin-bottom:28px;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;color:rgba(255,255,255,.8);font-weight:500;margin-bottom:4px;transition:background .15s;}
+  .nav-item:hover{background:rgba(255,255,255,.12);}
+  .nav-item.active{background:var(--accent-soft);color:var(--accent-ink);}
+  .nav-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0;}
+  .nav-count{margin-left:auto;font-family:var(--font-mono);font-size:11px;color:rgba(255,255,255,.55);}
+  .nav-item.active .nav-count{color:var(--accent-ink);}
+  .role-switcher{width:100%;padding:8px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);font-family:var(--font-body);font-size:12px;font-weight:600;color:#fff;margin-bottom:18px;cursor:pointer;}
+  .role-switcher option{color:#1B2430;}
+
+  /* Main */
+  .main{flex:1;padding:28px 32px;min-width:0;}
+  .topbar{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px;}
+  .topbar h1{font-family:var(--font-display);font-size:22px;margin:0 0 4px;letter-spacing:-0.01em;}
+  .topbar p{margin:0;color:var(--ink-soft);font-size:13px;}
+  .btn{background:var(--ink);color:#fff;border:none;padding:9px 16px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;font-family:var(--font-body);box-shadow:0 3px 0 #0a0f16, 0 6px 14px rgba(20,30,45,.25);transform:translateY(0);transition:transform .1s, box-shadow .1s, background .15s;}
+  .btn:hover{background:#333d4d;}
+  .btn:active{transform:translateY(3px);box-shadow:0 0 0 #0a0f16, 0 2px 6px rgba(20,30,45,.2);}
+  .btn.ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--line);box-shadow:none;}
+  .btn.ghost:hover{background:var(--surface);}
+  .btn.ghost:active{transform:translateY(1px);}
+
+  /* Flow rail - signature element */
+  .rail{display:flex;align-items:center;gap:3px;width:88px;flex-shrink:0;}
+  .rail-seg{height:5px;flex:1;border-radius:3px;background:var(--line);}
+  .rail-seg.on{background:var(--stage-color, var(--accent));}
+
+  /* Case list */
+  .case-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:16px;cursor:pointer;
+    transform-style:preserve-3d;will-change:transform;box-shadow:0 1px 2px rgba(20,30,45,.06);transition:box-shadow .2s, border-color .2s;}
+  .case-card:hover{border-color:var(--accent);box-shadow:0 20px 30px -12px rgba(20,30,45,.28);}
+  .icon-btn{background:transparent;border:none;color:var(--ink-faint);cursor:pointer;padding:4px;border-radius:6px;font-size:16px;line-height:1;}
+  .icon-btn:hover{background:var(--red-soft);color:#a83c3c;}
+  .stage-row{display:flex;gap:6px;margin-top:12px;}
+  .stage-btn{flex:1;padding:8px 4px;border-radius:7px;border:1px solid var(--line);background:var(--bg);font-size:11px;font-weight:600;cursor:pointer;color:var(--ink-soft);text-align:center;}
+  .stage-btn.current{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .field-row{display:flex;gap:8px;}
+  .field-row .field{flex:1;}
+  .case-id{font-family:var(--font-mono);font-size:11px;color:var(--ink-faint);width:52px;flex-shrink:0;}
+  .case-main{flex:1;min-width:0;}
+  .case-title{font-weight:600;font-size:14px;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .case-meta{font-size:12px;color:var(--ink-soft);display:flex;gap:10px;}
+  .pill{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;flex-shrink:0;white-space:nowrap;}
+  .pill.urgent{background:var(--red-soft);color:#a83c3c;}
+  .pill.normal{background:var(--accent-soft);color:var(--accent-ink);}
+  .pill.low{background:#EEF0F3;color:var(--ink-soft);}
+  .stage-label{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-faint);width:78px;flex-shrink:0;}
+
+  /* Empty state */
+  .empty{text-align:center;padding:60px 20px;color:var(--ink-faint);}
+  .empty h3{font-family:var(--font-display);color:var(--ink-soft);margin-bottom:6px;}
+
+  /* Forms / modals */
+  .overlay{position:fixed;inset:0;background:rgba(10,15,22,.55);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:10;perspective:1000px;}
+  .modal{background:var(--surface);border-radius:14px;padding:24px;width:420px;max-width:90vw;box-shadow:0 40px 80px -10px rgba(0,0,0,.4);animation:modalIn .28s cubic-bezier(.2,.8,.3,1.1);}
+  @keyframes modalIn{
+    from{opacity:0;transform:translateY(30px) rotateX(8deg) scale(.94);}
+    to{opacity:1;transform:translateY(0) rotateX(0) scale(1);}
+  }
+  .modal h3{font-family:var(--font-display);margin:0 0 16px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:5px;}
+  .field input, .field select, .field textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:7px;font-family:var(--font-body);font-size:13px;background:var(--bg);}
+  .field textarea{resize:vertical;min-height:60px;}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;}
+
+  /* Rules */
+  .rule-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:10px;transform-style:preserve-3d;will-change:transform;box-shadow:0 1px 2px rgba(20,30,45,.06);transition:box-shadow .2s;}
+  .rule-card:hover{box-shadow:0 20px 30px -12px rgba(20,30,45,.25);}
+  .rule-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;}
+  .rule-name{font-weight:600;}
+  .rule-top-right{display:flex;align-items:center;gap:10px;}
+  .rule-logic{font-family:var(--font-mono);font-size:12px;color:var(--ink-soft);background:var(--bg);padding:8px 10px;border-radius:7px;}
+  .rule-logic b{color:var(--accent-ink);font-weight:600;}
+  .toggle{width:38px;height:22px;border-radius:20px;background:var(--line);position:relative;cursor:pointer;flex-shrink:0;transition:background .15s;}
+  .toggle.on{background:var(--accent);}
+  .toggle::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s;}
+  .toggle.on::after{left:18px;}
+  .rule-hits{font-size:11px;color:var(--ink-faint);margin-top:8px;font-family:var(--font-mono);}
+
+  /* Contacts */
+  .contact-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:14px;transform-style:preserve-3d;will-change:transform;box-shadow:0 1px 2px rgba(20,30,45,.06);transition:box-shadow .2s;}
+  .contact-card:hover{box-shadow:0 20px 30px -12px rgba(20,30,45,.25);}
+  .avatar{width:36px;height:36px;border-radius:9px;background:var(--accent-soft);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;flex-shrink:0;}
+  .contact-name{font-weight:600;font-size:14px;}
+  .contact-co{font-size:12px;color:var(--ink-soft);}
+  .contact-cases{margin-left:auto;font-family:var(--font-mono);font-size:11px;color:var(--ink-faint);text-align:right;}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;}
+  .toast.show{opacity:1;}
+
+  /* Insights */
+  .insight-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px;}
+  .insight-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center;}
+  .insight-value{font-family:var(--font-display);font-size:28px;font-weight:700;line-height:1;margin-bottom:6px;}
+  .insight-label{font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em;font-weight:600;}
+
+  /* Login */
+  .login-wrap{width:100%;flex:1;min-height:600px;display:flex;align-items:center;justify-content:center;padding:40px;}
+  .login-card{width:340px;max-width:100%;background:rgba(255,255,255,.9);border-radius:16px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.15);}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="stage-wrap">
+  <div class="app" id="app"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const STAGES = ['New','In Progress','Waiting','Resolved'];
+const STAGE_COLORS = {'New':'#E8A33D','In Progress':'#2A9D8F','Waiting':'#8A93A0','Resolved':'#3FB27F'};
+
+let state = {
+  cases: [],
+  rules: [],
+  contacts: [],
+  employees: [],
+  tab: 'cases',
+  viewAs: 'manager',   // 'manager' | employee name string
+  loaded: false,
+  authenticated: false,
+  loginError: ''
+};
+
+const MANAGER_EMAIL = 'manager@flowdesk.demo';
+
+function isoDaysAgo(n){ const d=new Date(); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); }
+function isoDaysFromNow(n){ const d=new Date(); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+function formatDate(iso){ if(!iso) return '—'; const d=new Date(iso+'T00:00:00'); return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
+
+const seed = {
+  cases: [
+    {id:'C-104', title:'VPN drops for remote sales team', priority:'Urgent', stage:'In Progress', contact:'Rina Kapoor', assignee:'Dev Sharma', created:'Jul 4', createdAt:isoDaysAgo(2), deadline:isoDaysAgo(1)},
+    {id:'C-103', title:'Onboard 3 new laptops', priority:'Normal', stage:'New', contact:'Arjun Mehta', assignee:'Meera Iyer', created:'Jul 5', createdAt:isoDaysAgo(1), deadline:isoDaysFromNow(2)},
+    {id:'C-102', title:'Email migration to new domain', priority:'Normal', stage:'Waiting', contact:'Priya Nair', assignee:'Dev Sharma', created:'Jul 2', createdAt:isoDaysAgo(4), deadline:isoDaysFromNow(5)},
+    {id:'C-101', title:'Printer offline — 2nd floor', priority:'Low', stage:'Resolved', contact:'Arjun Mehta', assignee:'Meera Iyer', created:'Jun 30', createdAt:isoDaysAgo(6), deadline:isoDaysAgo(3)}
+  ],
+  rules: [
+    {id:1, name:'Escalate urgent tickets', condition:'priority = Urgent', action:'set stage = In Progress', on:true, hits:3},
+    {id:2, name:'Auto-close printer issues', condition:'title contains "printer"', action:'set stage = Resolved', on:false, hits:1}
+  ],
+  contacts: [
+    {name:'Rina Kapoor', company:'Nimbus Retail', email:'rina@nimbusretail.in'},
+    {name:'Arjun Mehta', company:'Arjun Mehta', email:'arjun@brightleaf.co'},
+    {name:'Priya Nair', company:'Coastal Logistics', email:'priya@coastallog.com'}
+  ],
+  employees: [
+    {name:'Dev Sharma', email:'dev@flowdesk.internal'},
+    {name:'Meera Iyer', email:'meera@flowdesk.internal'}
+  ]
+};
+
+async function loadState(){
+  try{
+    const c = await window.storage.get('flowdesk:data');
+    if(c && c.value){
+      const parsed = JSON.parse(c.value);
+      state.cases = parsed.cases; state.rules = parsed.rules; state.contacts = parsed.contacts;
+      state.employees = parsed.employees || seed.employees;
+    } else { throw new Error('no data'); }
+  }catch(e){
+    state.cases = seed.cases; state.rules = seed.rules; state.contacts = seed.contacts; state.employees = seed.employees;
+    await saveState();
+  }
+  state.loaded = true;
+  render();
+}
+
+async function saveState(){
+  try{
+    await window.storage.set('flowdesk:data', JSON.stringify({cases: state.cases, rules: state.rules, contacts: state.contacts, employees: state.employees}));
+  }catch(e){ console.error('save failed', e); }
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+function applyRules(newCase){
+  let applied = [];
+  state.rules.forEach(r=>{
+    if(!r.on) return;
+    let match = false;
+    const containsMatch = r.condition.match(/^(\w+) contains "(.*)"$/);
+    const equalsMatch = r.condition.match(/^(\w+) = (.*)$/);
+    if(containsMatch){
+      const [, field, kw] = containsMatch;
+      const val = (newCase[field] || '').toString().toLowerCase();
+      match = val.includes(kw.toLowerCase());
+    } else if(equalsMatch){
+      const [, field, val] = equalsMatch;
+      match = (newCase[field] || '').toString().toLowerCase() === val.toLowerCase();
+    }
+    if(match){
+      const setVal = r.action.replace('set stage = ','');
+      newCase.stage = setVal;
+      r.hits++;
+      applied.push(r.name);
+    }
+  });
+  return applied;
+}
+
+function stageIndex(stage){ return STAGES.indexOf(stage); }
+
+function railHTML(stage){
+  const idx = stageIndex(stage);
+  let segs = '';
+  STAGES.forEach((s,i)=>{
+    const on = i<=idx;
+    segs += `<div class="rail-seg ${on?'on':''}" style="--stage-color:${STAGE_COLORS[stage]}"></div>`;
+  });
+  return `<div class="rail">${segs}</div>`;
+}
+
+function priorityPillClass(p){
+  if(p==='Urgent') return 'urgent';
+  if(p==='Low') return 'low';
+  return 'normal';
+}
+
+function render(){
+  const app = document.getElementById('app');
+  if(!state.loaded){ app.innerHTML = '<div style="padding:60px;color:#8A93A0;font-family:Inter">Loading Flowdesk…</div>'; return; }
+
+  if(!state.authenticated){
+    app.innerHTML = loginScreen();
+    return;
+  }
+
+  const isManager = state.viewAs === 'manager';
+
+  const navItems = isManager ? [
+    {key:'cases', label:'Cases', count: state.cases.filter(c=>c.stage!=='Resolved').length},
+    {key:'resolved', label:'Resolved', count: state.cases.filter(c=>c.stage==='Resolved').length},
+    {key:'insights', label:'Insights', count: state.cases.filter(c=>c.stage!=='Resolved' && c.deadline && new Date(c.deadline) < new Date()).length},
+    {key:'rules', label:'Automation', count: state.rules.filter(r=>r.on).length},
+    {key:'contacts', label:'Contacts', count: state.contacts.length},
+    {key:'employees', label:'Employees', count: state.employees.length}
+  ] : [
+    {key:'mycases', label:'My Cases', count: state.cases.filter(c=>c.assignee===state.viewAs && c.stage!=='Resolved').length},
+    {key:'myresolved', label:'Resolved by me', count: state.cases.filter(c=>c.assignee===state.viewAs && c.stage==='Resolved').length}
+  ];
+
+  let nav = navItems.map(n=>`
+    <div class="nav-item ${state.tab===n.key?'active':''}" onclick="setTab('${n.key}')">
+      <span class="nav-dot"></span>${n.label}<span class="nav-count">${n.count}</span>
+    </div>`).join('');
+
+  let mainContent = '';
+  if(isManager){
+    if(state.tab === 'cases') mainContent = renderCases();
+    if(state.tab === 'resolved') mainContent = renderResolved();
+    if(state.tab === 'insights') mainContent = renderInsights();
+    if(state.tab === 'rules') mainContent = renderRules();
+    if(state.tab === 'contacts') mainContent = renderContacts();
+    if(state.tab === 'employees') mainContent = renderEmployees();
+  } else {
+    if(state.tab === 'mycases') mainContent = renderMyCases();
+    if(state.tab === 'myresolved') mainContent = renderMyResolved();
+  }
+
+  // Managers can still preview any portal without logging out; employees are locked to their own
+  const roleSwitcherHTML = isManager ? `
+    <select class="role-switcher" onchange="switchRole(this.value)">
+      <option value="manager" selected>Manager (you)</option>
+      ${state.employees.map(e=>`<option value="${e.name}">Preview: ${e.name}</option>`).join('')}
+    </select>` : '';
+
+  app.innerHTML = `
+    <div class="sidebar">
+      <div class="brand">Flowdesk</div>
+      <div class="brand-tag">Signed in as ${state.viewAs === 'manager' ? 'Manager' : state.viewAs}</div>
+      ${roleSwitcherHTML}
+      ${nav}
+      <div class="nav-item" onclick="logout()" style="margin-top:14px;border-top:1px solid rgba(255,255,255,.15);padding-top:14px;">
+        <span class="nav-dot"></span>Log out
+      </div>
+    </div>
+    <div class="main">${mainContent}</div>
+  `;
+  attachTilt();
+}
+
+function loginScreen(){
+  const employeeHints = state.employees.map(e=>e.email).join(', ');
+  return `
+    <div class="login-wrap">
+      <div class="login-card">
+        <div class="brand" style="color:var(--ink);margin-bottom:4px;">Flowdesk</div>
+        <p style="color:var(--ink-soft);font-size:13px;margin:0 0 20px;">Sign in to your case ops portal.</p>
+        <div class="field"><label>Email</label><input id="login-email" placeholder="e.g. ${MANAGER_EMAIL}"></div>
+        <div class="field"><label>Password</label><input id="login-password" type="password" placeholder="anything works — this is a demo"></div>
+        ${state.loginError ? `<div style="color:#a83c3c;font-size:12px;margin-bottom:10px;">${state.loginError}</div>` : ''}
+        <button class="btn" style="width:100%;justify-content:center;" onclick="submitLogin()">Log in</button>
+        <p style="color:var(--ink-faint);font-size:11px;margin-top:16px;line-height:1.5;">
+          Demo accounts — manager: <b>${MANAGER_EMAIL}</b><br>
+          employees: <b>${employeeHints || 'none added yet'}</b>
+        </p>
+      </div>
+    </div>
+  `;
+}
+
+async function submitLogin(){
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+  if(!email){ state.loginError = 'Enter an email to continue.'; render(); return; }
+
+  if(email === MANAGER_EMAIL){
+    state.viewAs = 'manager';
+    state.tab = 'cases';
+    state.authenticated = true;
+    state.loginError = '';
+    render();
+    return;
+  }
+
+  const match = state.employees.find(e=>e.email.toLowerCase() === email);
+  if(match){
+    state.viewAs = match.name;
+    state.tab = 'mycases';
+    state.authenticated = true;
+    state.loginError = '';
+    render();
+    return;
+  }
+
+  state.loginError = 'No account found for that email.';
+  render();
+}
+
+function logout(){
+  state.authenticated = false;
+  state.loginError = '';
+  render();
+}
+
+function switchRole(value){
+  state.viewAs = value;
+  state.tab = value === 'manager' ? 'cases' : 'mycases';
+  render();
+}
+
+function renderCases(){
+  const activeCases = state.cases.filter(c=>c.stage!=='Resolved');
+  const rows = activeCases.map(c=>`
+    <div class="case-card" onclick="openCaseModal('${c.id}')">
+      <div class="case-id">${c.id}</div>
+      <div class="case-main">
+        <div class="case-title">${c.title}</div>
+        <div class="case-meta"><span>${c.contact}</span><span>·</span><span>${c.created}</span>${c.assignee?`<span>·</span><span>${c.assignee}</span>`:''}</div>
+      </div>
+      <div class="stage-label">${c.stage}</div>
+      ${railHTML(c.stage)}
+      <span class="pill ${priorityPillClass(c.priority)}">${c.priority}</span>
+    </div>
+  `).join('');
+
+  return `
+    <div class="topbar">
+      <div>
+        <h1>Cases</h1>
+        <p>Every open request, one screen — click any case to edit or move it forward.</p>
+      </div>
+      <button class="btn" onclick="openCaseModal(null)">+ New case</button>
+    </div>
+    ${activeCases.length ? rows : '<div class="empty"><h3>No open cases</h3><p>Everything is resolved, or add a new one to get started.</p></div>'}
+    ${caseModal()}
+  `;
+}
+
+function renderResolved(){
+  const resolvedCases = state.cases.filter(c=>c.stage==='Resolved');
+  const rows = resolvedCases.map(c=>`
+    <div class="case-card" onclick="openCaseModal('${c.id}')">
+      <div class="case-id">${c.id}</div>
+      <div class="case-main">
+        <div class="case-title">${c.title}</div>
+        <div class="case-meta"><span>${c.contact}</span><span>·</span><span>${c.created}</span>${c.assignee?`<span>·</span><span>${c.assignee}</span>`:''}</div>
+      </div>
+      <span class="pill ${priorityPillClass(c.priority)}">${c.priority}</span>
+    </div>
+  `).join('');
+
+  return `
+    <div class="topbar">
+      <div>
+        <h1>Resolved</h1>
+        <p>Closed cases, kept out of the way — click one to reopen it if needed.</p>
+      </div>
+    </div>
+    ${resolvedCases.length ? rows : '<div class="empty"><h3>Nothing resolved yet</h3><p>Closed cases will land here automatically.</p></div>'}
+    ${caseModal()}
+  `;
+}
+
+function renderInsights(){
+  const today = new Date();
+  const total = state.cases.length;
+  const resolved = state.cases.filter(c=>c.stage==='Resolved');
+  const unresolved = state.cases.filter(c=>c.stage!=='Resolved');
+  const overdue = unresolved.filter(c=>c.deadline && new Date(c.deadline+'T00:00:00') < today);
+  const onTrack = unresolved.filter(c=>!overdue.includes(c));
+
+  const statCard = (label, value, color)=>`
+    <div class="insight-card">
+      <div class="insight-value" style="color:${color}">${value}</div>
+      <div class="insight-label">${label}</div>
+    </div>`;
+
+  const stats = `
+    <div class="insight-grid">
+      ${statCard('Total cases', total, 'var(--ink)')}
+      ${statCard('Resolved', resolved.length, 'var(--accent-ink)')}
+      ${statCard('Unresolved', unresolved.length, 'var(--amber)')}
+      ${statCard('Overdue', overdue.length, '#a83c3c')}
+    </div>
+  `;
+
+  const rows = state.cases.slice().sort((a,b)=>{
+    const aOver = overdue.includes(a) ? 0 : 1;
+    const bOver = overdue.includes(b) ? 0 : 1;
+    return aOver - bOver;
+  }).map(c=>{
+    const isOverdue = overdue.includes(c);
+    const isResolved = c.stage === 'Resolved';
+    let statusHTML;
+    if(isResolved) statusHTML = `<span class="pill normal">Resolved</span>`;
+    else if(isOverdue) statusHTML = `<span class="pill urgent">Overdue</span>`;
+    else if(c.deadline) statusHTML = `<span class="pill low">On track</span>`;
+    else statusHTML = `<span class="pill low">No deadline</span>`;
+
+    return `
+    <div class="case-card" onclick="openCaseModal('${c.id}')">
+      <div class="case-id">${c.id}</div>
+      <div class="case-main">
+        <div class="case-title">${c.title}</div>
+        <div class="case-meta"><span>Started ${formatDate(c.createdAt)}</span><span>·</span><span>Due ${formatDate(c.deadline)}</span>${c.assignee?`<span>·</span><span>${c.assignee}</span>`:''}</div>
+      </div>
+      <div class="stage-label">${c.stage}</div>
+      ${statusHTML}
+    </div>
+  `}).join('');
+
+  return `
+    <div class="topbar">
+      <div>
+        <h1>Insights</h1>
+        <p>How the queue is doing right now — resolved, unresolved, and anything overdue.</p>
+      </div>
+    </div>
+    ${stats}
+    ${rows || '<div class="empty"><h3>No cases yet</h3><p>Insights will populate once cases start coming in.</p></div>'}
+    ${caseModal()}
+  `;
+}
+
+function renderMyCases(){
+  const mine = state.cases.filter(c=>c.assignee===state.viewAs && c.stage!=='Resolved');
+  const rows = mine.map(c=>`
+    <div class="case-card" onclick="openCaseModal('${c.id}')">
+      <div class="case-id">${c.id}</div>
+      <div class="case-main">
+        <div class="case-title">${c.title}</div>
+        <div class="case-meta"><span>${c.contact}</span><span>·</span><span>${c.created}</span></div>
+      </div>
+      <div class="stage-label">${c.stage}</div>
+      ${railHTML(c.stage)}
+      <span class="pill ${priorityPillClass(c.priority)}">${c.priority}</span>
+    </div>
+  `).join('');
+
+  return `
+    <div class="topbar">
+      <div>
+        <h1>My Cases</h1>
+        <p>Assigned to you — click one to move it forward.</p>
+      </div>
+    </div>
+    ${mine.length ? rows : '<div class="empty"><h3>Nothing assigned to you</h3><p>Your manager will assign cases here.</p></div>'}
+    ${caseModal()}
+  `;
+}
+
+function renderMyResolved(){
+  const mine = state.cases.filter(c=>c.assignee===state.viewAs && c.stage==='Resolved');
+  const rows = mine.map(c=>`
+    <div class="case-card" onclick="openCaseModal('${c.id}')">
+      <div class="case-id">${c.id}</div>
+      <div class="case-main">
+        <div class="case-title">${c.title}</div>
+        <div class="case-meta"><span>${c.contact}</span><span>·</span><span>${c.created}</span></div>
+      </div>
+      <span class="pill ${priorityPillClass(c.priority)}">${c.priority}</span>
+    </div>
+  `).join('');
+
+  return `
+    <div class="topbar">
+      <div>
+        <h1>Resolved by me</h1>
+        <p>Cases you've closed out.</p>
+      </div>
+    </div>
+    ${mine.length ? rows : '<div class="empty"><h3>Nothing resolved yet</h3><p>Cases you close will show up here.</p></div>'}
+    ${caseModal()}
+  `;
+}
+
+let modalOpen = false;   // false | 'new' | case id string
+function openCaseModal(id){ modalOpen = id === null ? 'new' : id; render(); }
+function closeModal(){ modalOpen = false; render(); }
+
+function caseModal(){
+  if(!modalOpen) return '';
+  const isNew = modalOpen === 'new';
+  const isManager = state.viewAs === 'manager';
+  const c = isNew ? {title:'', contact: state.contacts[0]?.name || '', priority:'Normal', stage:'New', assignee: state.employees[0]?.name || '', deadline: isoDaysFromNow(3)} : state.cases.find(cs=>cs.id===modalOpen);
+  const contactOptions = state.contacts.map(ct=>`<option value="${ct.name}" ${ct.name===c.contact?'selected':''}>${ct.name}</option>`).join('');
+  const priorityOptions = ['Normal','Urgent','Low'].map(p=>`<option ${p===c.priority?'selected':''}>${p}</option>`).join('');
+  const assigneeOptions = `<option value="">Unassigned</option>` + state.employees.map(e=>`<option value="${e.name}" ${e.name===c.assignee?'selected':''}>${e.name}</option>`).join('');
+
+  const stageButtons = STAGES.map(s=>`
+    <div class="stage-btn ${s===c.stage?'current':''}" onclick="event.stopPropagation(); setStageDirect('${s}')">${s}</div>
+  `).join('');
+
+  if(!isManager){
+    // Simplified employee view: read-only details, stage progress only, no delete/reassign
+    return `
+      <div class="overlay" onclick="if(event.target===this) closeModal()">
+        <div class="modal">
+          <h3>${c.id}</h3>
+          <div class="field"><label>Title</label><div style="font-weight:600;">${c.title}</div></div>
+          <div class="field-row">
+            <div class="field"><label>Contact</label><div>${c.contact}</div></div>
+            <div class="field"><label>Priority</label><span class="pill ${priorityPillClass(c.priority)}">${c.priority}</span></div>
+          </div>
+          <div class="field">
+            <label>Stage</label>
+            <div class="stage-row" id="stage-row">${stageButtons}</div>
+          </div>
+          <div class="modal-actions">
+            <button class="btn ghost" onclick="closeModal()">Cancel</button>
+            <button class="btn" onclick="submitCase('${c.id}')">Save changes</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="overlay" onclick="if(event.target===this) closeModal()">
+      <div class="modal">
+        <h3>${isNew ? 'New case' : c.id}</h3>
+        <div class="field"><label>Title</label><input id="f-title" value="${c.title.replace(/"/g,'&quot;')}" placeholder="e.g. Wifi down in east wing"></div>
+        <div class="field-row">
+          <div class="field"><label>Contact</label><select id="f-contact">${contactOptions}</select></div>
+          <div class="field"><label>Priority</label><select id="f-priority">${priorityOptions}</select></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Assigned to</label><select id="f-assignee">${assigneeOptions}</select></div>
+          <div class="field"><label>Deadline</label><input type="date" id="f-deadline" value="${c.deadline || ''}"></div>
+        </div>
+        ${!isNew ? `
+        <div class="field">
+          <label>Stage</label>
+          <div class="stage-row" id="stage-row">${stageButtons}</div>
+        </div>` : ''}
+        <div class="modal-actions">
+          ${!isNew ? `<button class="btn ghost" onclick="deleteCase('${c.id}')" style="color:#a83c3c;border-color:var(--red-soft);">Delete</button>` : ''}
+          <button class="btn ghost" onclick="closeModal()">Cancel</button>
+          <button class="btn" onclick="submitCase('${isNew ? '' : c.id}')">${isNew ? 'Create case' : 'Save changes'}</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+let pendingStage = null;
+function setStageDirect(stage){
+  pendingStage = stage;
+  document.querySelectorAll('#stage-row .stage-btn').forEach(b=>{
+    b.classList.toggle('current', b.textContent === stage);
+  });
+}
+
+async function submitCase(existingId){
+  const isManager = state.viewAs === 'manager';
+
+  if(!isManager){
+    // Employee can only progress stage on their own case
+    const c = state.cases.find(cs=>cs.id===existingId);
+    if(pendingStage) c.stage = pendingStage;
+    pendingStage = null;
+    modalOpen = false;
+    await saveState();
+    render();
+    showToast('Case updated');
+    return;
+  }
+
+  const title = document.getElementById('f-title').value.trim();
+  if(!title){ showToast('Give the case a title first'); return; }
+  const contact = document.getElementById('f-contact').value;
+  const priority = document.getElementById('f-priority').value;
+  const assignee = document.getElementById('f-assignee').value;
+  const deadline = document.getElementById('f-deadline').value;
+
+  if(existingId){
+    const c = state.cases.find(cs=>cs.id===existingId);
+    c.title = title; c.contact = contact; c.priority = priority; c.assignee = assignee; c.deadline = deadline;
+    if(pendingStage) c.stage = pendingStage;
+    pendingStage = null;
+    modalOpen = false;
+    await saveState();
+    render();
+    showToast('Case updated');
+  } else {
+    const num = 105 + state.cases.length;
+    const newCase = {id:'C-'+num, title, priority, stage:'New', contact, assignee, deadline, created:'Today', createdAt: new Date().toISOString().slice(0,10)};
+    const applied = applyRules(newCase);
+    state.cases.unshift(newCase);
+    modalOpen = false;
+    await saveState();
+    render();
+    showToast(applied.length ? `Case created — auto-applied: ${applied.join(', ')}` : 'Case created');
+  }
+}
+
+async function deleteCase(id){
+  state.cases = state.cases.filter(c=>c.id!==id);
+  modalOpen = false;
+  await saveState();
+  render();
+  showToast('Case deleted');
+}
+
+function renderRules(){
+  const rows = state.rules.map(r=>`
+    <div class="rule-card">
+      <div class="rule-top">
+        <div class="rule-name">${r.name}</div>
+        <div class="rule-top-right">
+          <button class="icon-btn" onclick="deleteRule(${r.id})" title="Delete rule">✕</button>
+          <div class="toggle ${r.on?'on':''}" onclick="toggleRule(${r.id})"></div>
+        </div>
+      </div>
+      <div class="rule-logic">if <b>${r.condition}</b> → ${r.action}</div>
+      <div class="rule-hits">Applied ${r.hits} time${r.hits!==1?'s':''} so far</div>
+    </div>
+  `).join('');
+
+  return `
+    <div class="topbar">
+      <div>
+        <h1>Automation</h1>
+        <p>Simple rules that act the moment a case comes in — no manual triage.</p>
+      </div>
+      <button class="btn" onclick="openRuleModal()">+ New rule</button>
+    </div>
+    ${rows || '<div class="empty"><h3>No rules yet</h3><p>Add one to auto-triage incoming cases.</p></div>'}
+    ${state.rules.length ? `<div class="empty" style="padding:8px 0;text-align:left;color:var(--ink-faint);font-size:12px;">
+      Try it: create a case that matches one of your rules and watch it fire.
+    </div>` : ''}
+    ${ruleModal()}
+  `;
+}
+
+async function toggleRule(id){
+  const r = state.rules.find(r=>r.id===id);
+  r.on = !r.on;
+  await saveState();
+  render();
+  showToast(r.on ? `"${r.name}" turned on` : `"${r.name}" turned off`);
+}
+
+async function deleteRule(id){
+  const r = state.rules.find(r=>r.id===id);
+  state.rules = state.rules.filter(r=>r.id!==id);
+  await saveState();
+  render();
+  showToast(`"${r.name}" deleted`);
+}
+
+let ruleModalOpen = false;
+function openRuleModal(){ ruleModalOpen = true; render(); }
+function closeRuleModal(){ ruleModalOpen = false; render(); }
+
+function ruleModal(){
+  if(!ruleModalOpen) return '';
+  return `
+    <div class="overlay" onclick="if(event.target===this) closeRuleModal()">
+      <div class="modal">
+        <h3>New rule</h3>
+        <div class="field"><label>Rule name</label><input id="r-name" placeholder="e.g. Fast-track VIP clients"></div>
+        <div class="field-row">
+          <div class="field"><label>When field</label>
+            <select id="r-field"><option value="priority">Priority</option><option value="title">Title</option></select>
+          </div>
+          <div class="field" id="r-operator-wrap"><label>Is</label>
+            <select id="r-operator"><option value="equals">equals</option><option value="contains">contains</option></select>
+          </div>
+        </div>
+        <div class="field"><label>Value</label><input id="r-value" placeholder="e.g. Urgent, or printer"></div>
+        <div class="field"><label>Then set stage to</label>
+          <select id="r-action">${STAGES.map(s=>`<option>${s}</option>`).join('')}</select>
+        </div>
+        <div class="modal-actions">
+          <button class="btn ghost" onclick="closeRuleModal()">Cancel</button>
+          <button class="btn" onclick="submitRule()">Create rule</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function submitRule(){
+  const name = document.getElementById('r-name').value.trim();
+  const field = document.getElementById('r-field').value;
+  const operator = document.getElementById('r-operator').value;
+  const value = document.getElementById('r-value').value.trim();
+  const action = document.getElementById('r-action').value;
+  if(!name || !value){ showToast('Fill in the rule name and value'); return; }
+
+  const condition = operator === 'equals' ? `${field} = ${value}` : `${field} contains "${value}"`;
+  const newRule = {
+    id: Date.now(),
+    name,
+    condition,
+    action: `set stage = ${action}`,
+    on: true,
+    hits: 0
+  };
+  state.rules.push(newRule);
+  ruleModalOpen = false;
+  await saveState();
+  render();
+  showToast('Rule created and turned on');
+}
+
+function renderContacts(){
+  const rows = state.contacts.map((c,i)=>{
+    const initials = c.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const caseCount = state.cases.filter(cs=>cs.contact===c.name).length;
+    return `
+    <div class="contact-card">
+      <div class="avatar">${initials}</div>
+      <div>
+        <div class="contact-name">${c.name}</div>
+        <div class="contact-co">${c.company} · ${c.email}</div>
+      </div>
+      <div class="contact-cases">${caseCount} case${caseCount!==1?'s':''}</div>
+      <button class="icon-btn" onclick="deleteContact(${i})" title="Delete contact">✕</button>
+    </div>
+  `}).join('');
+
+  return `
+    <div class="topbar">
+      <div>
+        <h1>Contacts</h1>
+        <p>Who you're solving problems for, and how many are open right now.</p>
+      </div>
+      <button class="btn" onclick="openContactModal()">+ New contact</button>
+    </div>
+    ${rows || '<div class="empty"><h3>No contacts yet</h3><p>Add your first client to link cases to them.</p></div>'}
+    ${contactModal()}
+  `;
+}
+
+let contactModalOpen = false;
+function openContactModal(){ contactModalOpen = true; render(); }
+function closeContactModal(){ contactModalOpen = false; render(); }
+
+function contactModal(){
+  if(!contactModalOpen) return '';
+  return `
+    <div class="overlay" onclick="if(event.target===this) closeContactModal()">
+      <div class="modal">
+        <h3>New contact</h3>
+        <div class="field"><label>Name</label><input id="ct-name" placeholder="e.g. Sana Iqbal"></div>
+        <div class="field"><label>Company</label><input id="ct-company" placeholder="e.g. Iqbal & Co."></div>
+        <div class="field"><label>Email</label><input id="ct-email" placeholder="e.g. sana@iqbalco.com"></div>
+        <div class="modal-actions">
+          <button class="btn ghost" onclick="closeContactModal()">Cancel</button>
+          <button class="btn" onclick="submitContact()">Add contact</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function submitContact(){
+  const name = document.getElementById('ct-name').value.trim();
+  const company = document.getElementById('ct-company').value.trim();
+  const email = document.getElementById('ct-email').value.trim();
+  if(!name){ showToast('Give the contact a name first'); return; }
+  state.contacts.push({name, company: company || '—', email: email || '—'});
+  contactModalOpen = false;
+  await saveState();
+  render();
+  showToast('Contact added');
+}
+
+async function deleteContact(index){
+  state.contacts.splice(index,1);
+  await saveState();
+  render();
+  showToast('Contact deleted');
+}
+
+function renderEmployees(){
+  const rows = state.employees.map((e,i)=>{
+    const initials = e.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const caseCount = state.cases.filter(cs=>cs.assignee===e.name && cs.stage!=='Resolved').length;
+    return `
+    <div class="contact-card">
+      <div class="avatar">${initials}</div>
+      <div>
+        <div class="contact-name">${e.name}</div>
+        <div class="contact-co">${e.email}</div>
+      </div>
+      <div class="contact-cases">${caseCount} active case${caseCount!==1?'s':''}</div>
+      <button class="icon-btn" onclick="deleteEmployee(${i})" title="Remove employee">✕</button>
+    </div>
+  `}).join('');
+
+  return `
+    <div class="topbar">
+      <div>
+        <h1>Employees</h1>
+        <p>Your team — each one gets their own portal view of assigned cases.</p>
+      </div>
+      <button class="btn" onclick="openEmployeeModal()">+ Add employee</button>
+    </div>
+    ${rows || '<div class="empty"><h3>No employees yet</h3><p>Add someone to start assigning cases to them.</p></div>'}
+    ${employeeModal()}
+  `;
+}
+
+let employeeModalOpen = false;
+function openEmployeeModal(){ employeeModalOpen = true; render(); }
+function closeEmployeeModal(){ employeeModalOpen = false; render(); }
+
+function employeeModal(){
+  if(!employeeModalOpen) return '';
+  return `
+    <div class="overlay" onclick="if(event.target===this) closeEmployeeModal()">
+      <div class="modal">
+        <h3>Add employee</h3>
+        <div class="field"><label>Name</label><input id="em-name" placeholder="e.g. Karan Bhatt"></div>
+        <div class="field"><label>Email</label><input id="em-email" placeholder="e.g. karan@yourcompany.com"></div>
+        <div class="modal-actions">
+          <button class="btn ghost" onclick="closeEmployeeModal()">Cancel</button>
+          <button class="btn" onclick="submitEmployee()">Add employee</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function submitEmployee(){
+  const name = document.getElementById('em-name').value.trim();
+  const email = document.getElementById('em-email').value.trim();
+  if(!name){ showToast('Give the employee a name first'); return; }
+  state.employees.push({name, email: email || '—'});
+  employeeModalOpen = false;
+  await saveState();
+  render();
+  showToast('Employee added — they now appear in the role switcher');
+}
+
+async function deleteEmployee(index){
+  const removed = state.employees[index];
+  state.employees.splice(index,1);
+  // Unassign their cases rather than leaving a dangling reference
+  state.cases.forEach(c=>{ if(c.assignee===removed.name) c.assignee = ''; });
+  await saveState();
+  render();
+  showToast(`${removed.name} removed`);
+}
+
+function setTab(key){ state.tab = key; render(); }
+
+/* ---------- 3D ambient background ---------- */
+(function initBackground(){
+  const canvas = document.getElementById('bg-canvas');
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(58, window.innerWidth/window.innerHeight, 0.1, 160);
+  camera.position.set(0, 3, 22);
+  camera.lookAt(0, 4, -20);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+  const dirLight = new THREE.DirectionalLight(0x9fc9d6, 0.45);
+  dirLight.position.set(6, 10, 8);
+  scene.add(dirLight);
+
+  const windowGlowGroups = []; // instanced meshes that pulse together per layer
+  const flickerWindows = [];  // a handful of individually-animated erratic flickers
+  const buildingMats = [0x18212b, 0x1c2733, 0x212f3b];
+
+  // Three depth layers — far (small, dim, slow), mid, near (bigger, brighter, faster parallax)
+  const layers = [
+    {z:-46, count:34, minH:6,  maxH:20, spread:130, winOpacity:0.55, parallax:0.03},
+    {z:-28, count:24, minH:8,  maxH:26, spread:100, winOpacity:0.75, parallax:0.07},
+    {z:-13, count:16, minH:10, maxH:32, spread:76,  winOpacity:1.0,  parallax:0.14}
+  ];
+
+  const layerGroups = [];
+  const winGeo = new THREE.PlaneGeometry(0.16, 0.22); // shared geometry, reused across all instances
+
+  layers.forEach((layer, layerIdx)=>{
+    const group = new THREE.Group();
+    group.position.z = layer.z;
+    scene.add(group);
+    layerGroups.push({group, parallax: layer.parallax});
+
+    // collect window instance transforms per color, build InstancedMesh once per layer/color
+    const amberMatrices = [];
+    const tealMatrices = [];
+
+    for(let i=0;i<layer.count;i++){
+      const h = layer.minH + Math.random()*(layer.maxH - layer.minH);
+      const w = 1.4 + Math.random()*1.3;
+      const bx = (Math.random()-0.5) * layer.spread;
+      const geo = new THREE.BoxGeometry(w, h, w);
+      const mat = new THREE.MeshStandardMaterial({
+        color: buildingMats[Math.floor(Math.random()*buildingMats.length)],
+        roughness:0.9
+      });
+      const b = new THREE.Mesh(geo, mat);
+      const bz = (Math.random()-0.5)*2;
+      b.position.set(bx, -6 + h/2, bz);
+      group.add(b);
+
+      // grid of windows — collected as instance matrices, not individual meshes
+      const cols = Math.max(2, Math.floor(w/0.45));
+      const rows = Math.max(3, Math.floor(h/0.55));
+      for(let cx=0; cx<cols; cx++){
+        for(let ry=0; ry<rows; ry++){
+          if(Math.random() < 0.4) continue; // not every window lit
+          const px = bx - w/2 + 0.25 + cx*(w/cols);
+          const py = (b.position.y - h/2) + 0.35 + ry*(h/rows);
+          const pz = bz + w/2 + 0.02;
+          const m = new THREE.Matrix4().makeTranslation(px, py, pz);
+          if(Math.random() < 0.55) amberMatrices.push(m); else tealMatrices.push(m);
+
+          // rare individual flicker windows get a cheap dedicated mesh for erratic character
+          if(flickerWindows.length < 14 && Math.random() < 0.01){
+            const wMat = new THREE.MeshBasicMaterial({color:0xffe9b0, transparent:true, opacity:layer.winOpacity});
+            const win = new THREE.Mesh(winGeo, wMat);
+            win.position.set(px, py, pz + 0.01);
+            win.userData.baseOpacity = layer.winOpacity;
+            group.add(win);
+            flickerWindows.push(win);
+          }
+        }
+      }
+    }
+
+    [{mats:amberMatrices, color:0xE8A33D}, {mats:tealMatrices, color:0x8fd8cc}].forEach(({mats,color})=>{
+      if(!mats.length) return;
+      const mat = new THREE.MeshBasicMaterial({color, transparent:true, opacity:layer.winOpacity});
+      const inst = new THREE.InstancedMesh(winGeo, mat, mats.length);
+      mats.forEach((m,idx)=>inst.setMatrixAt(idx, m));
+      inst.instanceMatrix.needsUpdate = true;
+      group.add(inst);
+      windowGlowGroups.push({mesh: inst, base: layer.winOpacity, phase: Math.random()*Math.PI*2, speed: 0.3 + Math.random()*0.5});
+    });
+  });
+
+  /* ---- Road with running traffic along the bottom, close to camera ---- */
+  const roadZ = -6;
+  const roadWidth = 9;
+  const roadLength = 100;
+  const roadGeo = new THREE.PlaneGeometry(roadLength, roadWidth);
+  const roadMat = new THREE.MeshStandardMaterial({color:0x14181d, roughness:0.95});
+  const road = new THREE.Mesh(roadGeo, roadMat);
+  road.rotation.x = -Math.PI/2;
+  road.position.set(0, -6.02, roadZ);
+  scene.add(road);
+
+  // dashed centre line
+  const dashCount = 26;
+  const dashGroup = new THREE.Group();
+  for(let i=0;i<dashCount;i++){
+    const dGeo = new THREE.PlaneGeometry(2.4, 0.3);
+    const dMat = new THREE.MeshBasicMaterial({color:0xE8C97A});
+    const dash = new THREE.Mesh(dGeo, dMat);
+    dash.rotation.x = -Math.PI/2;
+    dash.position.set(-roadLength/2 + i*(roadLength/dashCount), -6.01, roadZ);
+    dashGroup.add(dash);
+  }
+  scene.add(dashGroup);
+
+  // cars: two lanes running opposite directions, sized to read clearly at this distance
+  const carColors = [0xE8A33D, 0x2A9D8F, 0x9fc9d6, 0xD65D5D, 0xffffff];
+  const cars = [];
+  const laneOffsets = [-2.2, 2.2];
+  const carsPerLane = 6;
+  laneOffsets.forEach((laneZ, laneIdx)=>{
+    const dir = laneIdx === 0 ? 1 : -1;
+    for(let i=0;i<carsPerLane;i++){
+      const carGeo = new THREE.BoxGeometry(2.6, 1.1, 1.5);
+      const carMat = new THREE.MeshStandardMaterial({color: carColors[Math.floor(Math.random()*carColors.length)], roughness:0.4, metalness:0.2});
+      const car = new THREE.Mesh(carGeo, carMat);
+      car.position.set(-roadLength/2 + i*(roadLength/carsPerLane) + Math.random()*4, -5.4, roadZ + laneZ);
+      car.userData.speed = (0.12 + Math.random()*0.08) * dir;
+      // a small glowing tail-light so movement direction reads clearly
+      const lightGeo = new THREE.PlaneGeometry(0.24, 0.6);
+      const lightMat = new THREE.MeshBasicMaterial({color: dir>0 ? 0xffffff : 0xff5555, transparent:true, opacity:0.9});
+      const light = new THREE.Mesh(lightGeo, lightMat);
+      light.position.set(dir>0 ? -1.32 : 1.32, 0, 0);
+      light.rotation.y = Math.PI/2;
+      car.add(light);
+      scene.add(car);
+      cars.push(car);
+    }
+  });
+
+  const roadHalf = roadLength/2 + 2;
+  let mouseX = 0, mouseY = 0;
+  window.addEventListener('mousemove', (e)=>{
+    mouseX = (e.clientX / window.innerWidth) - 0.5;
+    mouseY = (e.clientY / window.innerHeight) - 0.5;
+  });
+
+  window.addEventListener('resize', ()=>{
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  const clock = new THREE.Clock();
+
+  function animate(){
+    requestAnimationFrame(animate);
+    const t = clock.getElapsedTime();
+
+    windowGlowGroups.forEach(g=>{
+      g.mesh.material.opacity = g.base * (0.55 + 0.45*Math.abs(Math.sin(t*g.speed + g.phase)));
+    });
+
+    flickerWindows.forEach(w=>{
+      w.material.opacity = Math.random() < 0.04 ? 0.04 : w.userData.baseOpacity;
+    });
+
+    layerGroups.forEach(({group, parallax})=>{
+      group.position.x += (mouseX * parallax * 20 - group.position.x) * 0.03;
+      group.position.y += (-mouseY * parallax * 8 - group.position.y) * 0.03;
+    });
+
+    cars.forEach(car=>{
+      car.position.x += car.userData.speed;
+      if(car.userData.speed > 0 && car.position.x > roadHalf) car.position.x = -roadHalf;
+      if(car.userData.speed < 0 && car.position.x < -roadHalf) car.position.x = roadHalf;
+    });
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+/* ---------- Card tilt-on-hover ---------- */
+function attachTilt(){
+  document.querySelectorAll('.case-card, .rule-card, .contact-card').forEach(card=>{
+    if(card.dataset.tiltBound) return;
+    card.dataset.tiltBound = '1';
+    card.addEventListener('mousemove', (e)=>{
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      card.style.transform = `perspective(700px) rotateX(${(-py*4).toFixed(2)}deg) rotateY(${(px*4).toFixed(2)}deg) translateZ(6px)`;
+    });
+    card.addEventListener('mouseleave', ()=>{
+      card.style.transform = 'perspective(700px) rotateX(0) rotateY(0) translateZ(0)';
+    });
+  });
+}
+
+/* ---------- Panel-level parallax on the whole app ---------- */
+(function initPanelParallax(){
+  const wrap = document.querySelector('.stage-wrap');
+  const app = document.getElementById('app');
+  wrap.addEventListener('mousemove', (e)=>{
+    const r = wrap.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width - 0.5;
+    const py = (e.clientY - r.top) / r.height - 0.5;
+    app.style.transform = `rotateX(${(-py*2.5).toFixed(2)}deg) rotateY(${(px*2.5).toFixed(2)}deg)`;
+  });
+  wrap.addEventListener('mouseleave', ()=>{
+    app.style.transform = 'rotateX(0) rotateY(0)';
+  });
+})();
+
+loadState();
+</script>
+</body>
+</html>
